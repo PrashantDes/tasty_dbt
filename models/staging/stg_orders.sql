@@ -5,7 +5,7 @@ select
     customer_id,
     order_channel,
     order_ts,
-    cast(order_ts as date)  as order_date,
+    cast(order_ts as date) as order_date,
     order_currency,
     order_amount,
     order_tax_amount,
