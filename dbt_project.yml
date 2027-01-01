@@ -1,16 +1,8 @@
-
-# Name your project! Project names should contain only lowercase characters
-# and underscores. A good package name should reflect your organization's
-# name or the intended use of these models
 name: 'tasty_dbt'
 version: '1.0.0'
 
-# This setting configures which "profile" dbt uses for this project.
 profile: 'tasty_dbt'
 
-# These configurations specify where dbt should look for different types of files.
-# The `model-paths` config, for example, states that models in this project can be
-# found in the "models/" directory. You probably won't need to change these!
 model-paths: ["models"]
 analysis-paths: ["analyses"]
 test-paths: ["tests"]
@@ -18,17 +10,11 @@ seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 
-clean-targets:         # directories to be removed by `dbt clean`
+clean-targets:
   - "target"
   - "dbt_packages"
 
-
-# Configuring models
-# Full documentation: https://docs.getdbt.com/docs/configuring-models
-
-# In this example config, we tell dbt to build all models in the example/
-# directory as views. These settings can be overridden in the individual model
-# files using the `{{ config(...) }}` macro.
+# Materialization strategy & automated Snowflake RBAC for analytics marts
 models:
   tasty_dbt:
     staging:
@@ -38,13 +24,17 @@ models:
     marts:
       +materialized: table
       +post-hook: "grant select on {{ this }} to role ANALYST_ROLE"
+
+# Persist failing test records into *_DBT_TEST__AUDIT tables for root-cause inspection
 data_tests:
   tasty_dbt:
     +store_failures: true
 
+# Configurable project scope (override via --vars at runtime)
 vars:
   start_date: '2022-01-01'
 
+# Explicit Snowflake column types for version-controlled reference seeds
 seeds:
   tasty_dbt:
     truck_brand_category:

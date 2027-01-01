@@ -1,0 +1,105 @@
+name: dbt CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: dbt-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: SQLFluff & Airflow DAG Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SQLFluff
+        run: pip install sqlfluff
+      - name: Lint dbt SQL models (Snowflake + Jinja)
+        run: sqlfluff lint models
+      - name: Validate Airflow DAG and dashboard Python syntax
+        run: python -m py_compile airflow/dags/*.py dashboard/*.py
+
+  dbt-parse:
+    name: Offline dbt Parse & Contract Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dbt-snowflake
+        run: pip install dbt-snowflake
+      - name: Create offline CI profile
+        run: |
+          mkdir -p /tmp/dbt_ci_profile
+          cat <<'EOF' > /tmp/dbt_ci_profile/profiles.yml
+          tasty_dbt:
+            target: ci
+            outputs:
+              ci:
+                type: snowflake
+                account: ci_placeholder
+                user: CI_USER
+                password: ci_placeholder
+                role: DBT_ROLE
+                warehouse: DBT_WH
+                database: TASTY_DBT
+                schema: CI_PARSE
+                threads: 4
+          EOF
+      - name: Install locked dbt packages
+        run: dbt deps --profiles-dir /tmp/dbt_ci_profile
+      - name: Parse full DAG, contracts, and unit tests
+        run: dbt parse --profiles-dir /tmp/dbt_ci_profile
+
+  snowflake-pr-ci:
+    name: Snowflake Ephemeral PR Schema & Unit Tests
+    needs: [lint, dbt-parse]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && vars.ENABLE_SNOWFLAKE_CI == 'true'
+    env:
+      DBT_SNOWFLAKE_ACCOUNT: ${{ secrets.DBT_SNOWFLAKE_ACCOUNT }}
+      DBT_SNOWFLAKE_PASSWORD: ${{ secrets.DBT_SNOWFLAKE_PASSWORD }}
+      PR_SCHEMA: CI_PR_${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dbt-snowflake
+        run: pip install dbt-snowflake
+      - name: Configure ephemeral PR profile
+        run: |
+          mkdir -p /tmp/dbt_pr_profile
+          cat <<'EOF' > /tmp/dbt_pr_profile/profiles.yml
+          tasty_dbt:
+            target: ci
+            outputs:
+              ci:
+                type: snowflake
+                account: "{{ env_var('DBT_SNOWFLAKE_ACCOUNT') }}"
+                user: DBT_USER
+                password: "{{ env_var('DBT_SNOWFLAKE_PASSWORD') }}"
+                role: DBT_ROLE
+                warehouse: DBT_WH
+                database: TASTY_DBT
+                schema: "{{ env_var('PR_SCHEMA') }}"
+                threads: 4
+          EOF
+      - name: Install locked dbt packages
+        run: dbt deps --profiles-dir /tmp/dbt_pr_profile
+      - name: Run dbt native unit tests (fast logic verification)
+        run: dbt test --select test_type:unit --profiles-dir /tmp/dbt_pr_profile
+      - name: Validate DDL & model contracts with zero-row dry build
+        run: dbt build --empty --exclude test_type:data --profiles-dir /tmp/dbt_pr_profile
+      - name: Drop ephemeral PR schema (always cleanup)
+        if: always()
+        run: |
+          dbt run-operation --profiles-dir /tmp/dbt_pr_profile \
+            drop_pr_schema --args "{\"schema_name\": \"${PR_SCHEMA}\"}"

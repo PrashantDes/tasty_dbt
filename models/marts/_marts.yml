@@ -1,26 +1,83 @@
 version: 2
+
 models:
   - name: dim_customer
     description: >
-      One row per customer version from the snapshot. Use is_current for
-      today's view.
+      One row per customer version from the SCD Type 2 snapshot, enriched with
+      static demographic attributes (gender, birthday_date, email) from
+      stg_customers. Protected by an enforced dbt model contract. Use
+      is_current for today's view.
+    config:
+      contract:
+        enforced: true
     columns:
       - name: customer_key
+        data_type: varchar
         description: Surrogate key, hash of customer_id and valid_from.
         data_tests: [unique, not_null]
+      - name: customer_id
+        data_type: number(38, 0)
+      - name: first_name
+        data_type: varchar
+      - name: last_name
+        data_type: varchar
+      - name: full_name
+        data_type: varchar
+      - name: gender
+        data_type: varchar
+      - name: birthday_date
+        data_type: date
+      - name: email
+        data_type: varchar
+      - name: city
+        data_type: varchar
+      - name: country
+        data_type: varchar
+      - name: favourite_brand
+        data_type: varchar
+      - name: sign_up_date
+        data_type: date
       - name: valid_from
+        data_type: timestamp_ntz
         data_tests: [not_null]
       - name: valid_to
+        data_type: timestamp_ntz
         data_tests: [not_null]
+      - name: is_current
+        data_type: boolean
 
   - name: dim_truck
-    description: One row per truck.
+    description: One row per truck, including EV and franchise fleet attributes.
     columns:
       - name: truck_key
         data_tests: [unique, not_null]
 
+  - name: dim_location
+    description: >
+      One row per POS service location across cities, regions, and countries.
+      Protected by an enforced dbt model contract.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: location_key
+        data_type: varchar
+        description: Surrogate key, hash of location_id.
+        data_tests: [unique, not_null]
+      - name: location_id
+        data_type: number(38, 0)
+        data_tests: [unique, not_null]
+      - name: location_name
+        data_type: varchar
+      - name: city
+        data_type: varchar
+      - name: region
+        data_type: varchar
+      - name: country
+        data_type: varchar
+
   - name: dim_menu
-    description: One row per menu item, with brand category from the seed.
+    description: One row per menu item, enriched with brand category from the seed.
     columns:
       - name: menu_item_key
         data_tests: [unique, not_null]
@@ -35,35 +92,154 @@ models:
 
   - name: fct_orders
     description: >
-      One row per order. Joined to the customer version valid at order time
-      (SCD Type 2). Incremental on order_id with a 3-day lookback.
+      One row per order. Joined to dim_location, dim_truck, and the customer
+      version valid at order time (SCD Type 2). Incremental MERGE on order_id
+      with a 3-day lookback, Snowflake clustering on (order_date, truck_key),
+      and an enforced dbt model contract.
+    config:
+      contract:
+        enforced: true
     columns:
       - name: order_id
+        data_type: number(38, 0)
         description: Primary key. Source system order identifier.
         data_tests: [unique, not_null]
       - name: order_date
+        data_type: date
         data_tests:
           - not_null
-          - relationships: {to: ref('dim_date'), field: date_day}
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: order_ts
+        data_type: timestamp_ntz
       - name: truck_key
+        data_type: varchar
         data_tests:
           - not_null
-          - relationships: {to: ref('dim_truck'), field: truck_key}
+          - relationships:
+              arguments:
+                to: ref('dim_truck')
+                field: truck_key
       - name: customer_key
+        data_type: varchar
         description: Null for orders without a loyalty customer.
         data_tests:
-          - relationships: {to: ref('dim_customer'), field: customer_key}
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: location_key
+        data_type: varchar
+        description: Foreign key to dim_location.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: customer_id
+        data_type: number(38, 0)
+      - name: order_channel
+        data_type: varchar
+      - name: truck_city
+        data_type: varchar
+      - name: order_location_city
+        data_type: varchar
+      - name: order_location_region
+        data_type: varchar
+      - name: customer_city_at_order
+        data_type: varchar
+      - name: order_amount
+        data_type: number(38, 4)
       - name: order_total
+        data_type: number(38, 4)
         description: Final amount paid, after tax and discounts.
+      - name: discount_pct
+        data_type: float
+      - name: item_count
+        data_type: number(38, 0)
+      - name: total_quantity
+        data_type: number(38, 0)
 
   - name: fct_order_items
-    description: One row per order line with cost, profit and margin.
+    description: >
+      One row per order line with cost, gross profit, and margin percentage.
+      Incremental MERGE on order_detail_id with a 3-day lookback and Snowflake
+      clustering on (order_date, brand_category).
     columns:
       - name: order_detail_id
         data_tests: [unique, not_null]
       - name: menu_item_key
         data_tests:
           - not_null
-          - relationships: {to: ref('dim_menu'), field: menu_item_key}
+          - relationships:
+              arguments:
+                to: ref('dim_menu')
+                field: menu_item_key
+      - name: location_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
       - name: margin_pct
         description: From the margin_pct macro. Null when revenue is zero.
+
+  - name: mart_customer_rfm
+    description: >
+      Loyalty customer RFM segmentation and lifetime value mart. Computes
+      recency relative to the latest order_date in fct_orders so segments stay
+      accurate across both historical datasets and live daily feeds.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: customer_key
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: customer_segment
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Champions
+                  - Loyal
+                  - Potential Loyalist
+                  - At Risk
+                  - Hibernating
+                  - No Orders
+
+  - name: mart_fleet_unit_economics
+    description: >
+      Monthly truck-level unit economics mart comparing EV vs. ICE powertrains
+      and Franchise vs. Corporate ownership across revenue, COGS, gross profit,
+      gross margin %, active operating days, and location coverage.
+    columns:
+      - name: truck_month_key
+        description: Surrogate key, hash of truck_key and order_month.
+        data_tests: [unique, not_null]
+      - name: truck_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_truck')
+                field: truck_key
+      - name: fleet_powertrain
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['EV', 'ICE']
+      - name: ownership_model
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Franchise', 'Corporate']

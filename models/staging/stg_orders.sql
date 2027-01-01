@@ -1,7 +1,7 @@
 select
     order_id,
     truck_id,
-    location_id,
+    cast(location_id as number(38, 0)) as location_id,
     customer_id,
     order_channel,
     order_ts,

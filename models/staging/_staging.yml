@@ -19,6 +19,12 @@ models:
               arguments:
                 to: ref('stg_trucks')
                 field: truck_id
+      - name: location_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_locations')
+                field: location_id
 
   - name: stg_order_items
     columns:
@@ -38,3 +44,17 @@ models:
               arguments:
                 min_value: 1
                 max_value: 50
+
+  - name: stg_locations
+    columns:
+      - name: location_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_customers
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
