@@ -1,0 +1,148 @@
+version: 2
+
+unit_tests:
+  - name: test_fct_orders_scd2_point_in_time_and_zero_discount
+    description: >
+      Verifies SCD Type 2 boundary matching (valid_from <= order_ts < valid_to)
+      without duplicate fan-out, guest orders with null customer_id, and
+      divide-by-zero protection when order_amount is 0.
+    model: fct_orders
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: 1, truck_id: 10, location_id: 500, customer_id: 101, order_channel: 'POS', order_ts: '2022-05-31 23:59:59', order_date: '2022-05-31', order_amount: 20.00, order_discount_amount: '2.00', order_total: 18.00}
+          - {order_id: 2, truck_id: 10, location_id: 500, customer_id: 101, order_channel: 'Mobile', order_ts: '2022-06-01 00:00:00', order_date: '2022-06-01', order_amount: 0.00, order_discount_amount: '0.00', order_total: 0.00}
+          - {order_id: 3, truck_id: 10, location_id: 500, customer_id: null, order_channel: 'Online', order_ts: '2022-06-02 12:00:00', order_date: '2022-06-02', order_amount: 10.00, order_discount_amount: '0.00', order_total: 10.00}
+      - input: ref('stg_order_items')
+        rows:
+          - {order_id: 1, quantity: 2}
+          - {order_id: 1, quantity: 1}
+          - {order_id: 2, quantity: 1}
+          - {order_id: 3, quantity: 3}
+      - input: ref('dim_customer')
+        rows:
+          - {customer_key: 'ck_101_v1', customer_id: 101, city: 'Seattle', valid_from: '2022-01-01 00:00:00', valid_to: '2022-06-01 00:00:00'}
+          - {customer_key: 'ck_101_v2', customer_id: 101, city: 'Denver', valid_from: '2022-06-01 00:00:00', valid_to: '9999-12-31 00:00:00'}
+      - input: ref('dim_truck')
+        rows:
+          - {truck_key: 'tk_10', truck_id: 10, primary_city: 'Seattle'}
+      - input: ref('dim_location')
+        rows:
+          - {location_key: 'lk_500', location_id: 500, city: 'Seattle', region: 'Washington'}
+    expect:
+      rows:
+        - {order_id: 1, customer_key: 'ck_101_v1', location_key: 'lk_500', customer_city_at_order: 'Seattle', discount_pct: 0.1, item_count: 2, total_quantity: 3}
+        - {order_id: 2, customer_key: 'ck_101_v2', location_key: 'lk_500', customer_city_at_order: 'Denver', discount_pct: null, item_count: 1, total_quantity: 1}
+        - {order_id: 3, customer_key: null, location_key: 'lk_500', customer_city_at_order: null, discount_pct: 0.0, item_count: 1, total_quantity: 3}
+
+  - name: test_fct_orders_incremental_3day_lookback
+    description: >
+      Verifies that incremental fct_orders only reprocesses orders newer than
+      the 3-day sliding lookback window relative to max(order_ts) in existing
+      target table, excluding older already-settled orders.
+    model: fct_orders
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: this
+        rows:
+          - {order_id: 100, order_ts: '2022-10-10 12:00:00'}
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: 90, truck_id: 10, location_id: 500, customer_id: null, order_channel: 'POS', order_ts: '2022-10-06 00:00:00', order_date: '2022-10-06', order_amount: 10.00, order_discount_amount: '0.00', order_total: 10.00}
+          - {order_id: 101, truck_id: 10, location_id: 500, customer_id: null, order_channel: 'POS', order_ts: '2022-10-09 15:00:00', order_date: '2022-10-09', order_amount: 15.00, order_discount_amount: '0.00', order_total: 15.00}
+          - {order_id: 102, truck_id: 10, location_id: 500, customer_id: null, order_channel: 'Mobile', order_ts: '2022-10-11 08:00:00', order_date: '2022-10-11', order_amount: 25.00, order_discount_amount: '5.00', order_total: 20.00}
+      - input: ref('stg_order_items')
+        rows:
+          - {order_id: 90, quantity: 1}
+          - {order_id: 101, quantity: 2}
+          - {order_id: 102, quantity: 4}
+      - input: ref('dim_customer')
+        rows: []
+      - input: ref('dim_truck')
+        rows:
+          - {truck_key: 'tk_10', truck_id: 10, primary_city: 'Seattle'}
+      - input: ref('dim_location')
+        rows:
+          - {location_key: 'lk_500', location_id: 500, city: 'Seattle', region: 'Washington'}
+    expect:
+      rows:
+        - {order_id: 101, order_total: 15.00, discount_pct: 0.0, total_quantity: 2}
+        - {order_id: 102, order_total: 20.00, discount_pct: 0.2, total_quantity: 4}
+
+  - name: test_fct_order_items_margin_and_zero_revenue
+    description: >
+      Verifies line-item profitability join, brand_category enrichment, and
+      null-safe margin_pct handling when line revenue is zero.
+    model: fct_order_items
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_order_items_priced')
+        format: sql
+        rows: |
+          select 1001 as order_detail_id, 1 as order_id, 50 as menu_item_id, 2 as quantity, 20.00 as price, 10.00 as cost_of_goods, 10.00 as gross_profit, 50.00 as margin_pct
+          union all
+          select 1002 as order_detail_id, 1 as order_id, 51 as menu_item_id, 1 as quantity, 0.00 as price, 3.00 as cost_of_goods, -3.00 as gross_profit, cast(null as number(38, 2)) as margin_pct
+      - input: ref('fct_orders')
+        rows:
+          - {order_id: 1, order_date: '2022-06-01', truck_key: 'tk_10', customer_key: 'ck_101', location_key: 'lk_500'}
+      - input: ref('dim_menu')
+        rows:
+          - {menu_item_id: 50, menu_item_key: 'mk_50', brand_category: 'Grill'}
+          - {menu_item_id: 51, menu_item_key: 'mk_51', brand_category: 'Dessert'}
+    expect:
+      rows:
+        - {order_detail_id: 1001, menu_item_key: 'mk_50', location_key: 'lk_500', brand_category: 'Grill', line_revenue: 20.00, cost_of_goods: 10.00, gross_profit: 10.00, margin_pct: 50.00}
+        - {order_detail_id: 1002, menu_item_key: 'mk_51', location_key: 'lk_500', brand_category: 'Dessert', line_revenue: 0.00, cost_of_goods: 3.00, gross_profit: -3.00, margin_pct: null}
+
+  - name: test_mart_customer_rfm_no_orders_and_preferred_channel
+    description: >
+      Verifies dataset-relative recency calculation (relative to max order_date),
+      preferred_channel ranking, and 'No Orders' handling for inactive members.
+    model: mart_customer_rfm
+    given:
+      - input: ref('dim_customer')
+        rows:
+          - {customer_key: 'ck_1', customer_id: 1, full_name: 'Ada Lovelace', gender: 'F', city: 'London', country: 'UK', favourite_brand: 'Smoky BBQ', sign_up_date: '2022-01-01', is_current: true}
+          - {customer_key: 'ck_2', customer_id: 2, full_name: 'Grace Hopper', gender: 'F', city: 'Boston', country: 'US', favourite_brand: 'Freezing Point', sign_up_date: '2022-02-01', is_current: true}
+          - {customer_key: 'ck_1_old', customer_id: 1, full_name: 'Ada Lovelace', gender: 'F', city: 'Bath', country: 'UK', favourite_brand: 'Smoky BBQ', sign_up_date: '2022-01-01', is_current: false}
+      - input: ref('fct_orders')
+        rows:
+          - {order_id: 1, customer_id: 1, order_date: '2022-10-01', order_channel: 'Mobile', order_total: 20.00, total_quantity: 2, discount_pct: 0.0}
+          - {order_id: 2, customer_id: 1, order_date: '2022-10-10', order_channel: 'Mobile', order_total: 30.00, total_quantity: 3, discount_pct: 0.1}
+          - {order_id: 3, customer_id: 1, order_date: '2022-10-05', order_channel: 'POS', order_total: 10.00, total_quantity: 1, discount_pct: 0.0}
+    expect:
+      rows:
+        - {customer_id: 1, as_of_date: '2022-10-10', recency_days: 0, lifetime_orders: 3, lifetime_items: 6, lifetime_revenue: 60.00, preferred_channel: 'Mobile', customer_segment: 'Hibernating'}
+        - {customer_id: 2, as_of_date: '2022-10-10', recency_days: null, lifetime_orders: 0, lifetime_items: 0, lifetime_revenue: 0.00, preferred_channel: null, customer_segment: 'No Orders'}
+
+  - name: test_mart_fleet_unit_economics_powertrain_and_margin
+    description: >
+      Verifies EV vs ICE and Franchise vs Corporate classification, distinct
+      location counts, daily revenue average, and margin_pct macro calculation.
+    model: mart_fleet_unit_economics
+    given:
+      - input: ref('fct_orders')
+        rows:
+          - {order_id: 1, order_date: '2022-07-01', truck_key: 'tk_ev', location_key: 'lk_1', customer_id: 10, order_total: 60.00, discount_pct: 0.0}
+          - {order_id: 2, order_date: '2022-07-02', truck_key: 'tk_ev', location_key: 'lk_2', customer_id: 11, order_total: 40.00, discount_pct: 0.1}
+          - {order_id: 3, order_date: '2022-07-01', truck_key: 'tk_ice', location_key: 'lk_1', customer_id: null, order_total: 50.00, discount_pct: 0.0}
+      - input: ref('fct_order_items')
+        rows:
+          - {order_date: '2022-07-01', truck_key: 'tk_ev', quantity: 4, line_revenue: 60.00, cost_of_goods: 24.00, gross_profit: 36.00}
+          - {order_date: '2022-07-02', truck_key: 'tk_ev', quantity: 2, line_revenue: 40.00, cost_of_goods: 16.00, gross_profit: 24.00}
+          - {order_date: '2022-07-01', truck_key: 'tk_ice', quantity: 5, line_revenue: 50.00, cost_of_goods: 25.00, gross_profit: 25.00}
+      - input: ref('dim_truck')
+        rows:
+          - {truck_key: 'tk_ev', truck_id: 1, primary_city: 'Seattle', region: 'WA', country: 'US', franchise_flag: 1, ev_flag: 1, truck_opening_date: '2021-07-01'}
+          - {truck_key: 'tk_ice', truck_id: 2, primary_city: 'Denver', region: 'CO', country: 'US', franchise_flag: 0, ev_flag: 0, truck_opening_date: '2020-07-01'}
+    expect:
+      rows:
+        - {order_month: '2022-07-01', truck_id: 1, fleet_powertrain: 'EV', ownership_model: 'Franchise', truck_age_months: 12, active_operating_days: 2, distinct_locations_served: 2, order_count: 2, units_sold: 6, total_gross_profit: 60.00, gross_margin_pct: 60.00, avg_daily_revenue: 50.00}
+        - {order_month: '2022-07-01', truck_id: 2, fleet_powertrain: 'ICE', ownership_model: 'Corporate', truck_age_months: 24, active_operating_days: 1, distinct_locations_served: 1, order_count: 1, units_sold: 5, total_gross_profit: 25.00, gross_margin_pct: 50.00, avg_daily_revenue: 50.00}
