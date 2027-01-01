@@ -11,7 +11,7 @@
 [![GitHub Actions CI](https://img.shields.io/badge/GitHub%20Actions-3--Stage%20dbt%20CI-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](.github/workflows/dbt_ci.yml)
 [![Streamlit BI](https://img.shields.io/badge/Streamlit-1.69%20%2B%20shadcn--ui-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](dashboard/streamlit_app.py)
 
-[Architecture](#-system-architecture) • [Problems Solved](#-engineering-problems-solved) • [Data Model](#-data-modeling--lineage) • [Airflow Scheduling](#-production-scheduling-with-apache-airflow-wsl) • [Business Insights](#-key-business-insights-discovered) • [Quickstart](#-quickstart)
+[Architecture](#-system-architecture) • [BI Dashboard](#-interactive-bi-dashboard-streamlit) • [Problems Solved](#-engineering-problems-solved) • [Data Model](#-data-modeling--lineage) • [Airflow Scheduling](#-production-scheduling-with-apache-airflow-wsl) • [Quickstart](#-quickstart)
 
 </div>
 
@@ -45,17 +45,30 @@ This repository implements an end-to-end **Analytics Engineering** platform for 
 
 ## 🧭 Table of Contents
 
-1. [Engineering Problems Solved](#-engineering-problems-solved)
-2. [How the Project Was Built (7-Phase Journey)](#-how-the-project-was-built)
-3. [Data Modeling & Lineage](#-data-modeling--lineage)
-4. [Data Quality, Testing & Circuit Breaker](#-data-quality-testing--circuit-breaker)
-5. [Production Scheduling with Apache Airflow (WSL)](#-production-scheduling-with-apache-airflow-wsl)
-6. [Taking It to Production](#-taking-it-to-production)
-7. [Repository Structure](#-repository-structure)
-8. [Quickstart](#-quickstart)
-9. [Key Business Insights Discovered](#-key-business-insights-discovered)
-10. [Sample Business Queries Enabled](#-sample-business-queries-enabled)
-11. [Production Roadmap](#-production-roadmap)
+1. [Interactive BI Dashboard (Streamlit)](#-interactive-bi-dashboard-streamlit)
+2. [Engineering Problems Solved](#-engineering-problems-solved)
+3. [How the Project Was Built (7-Phase Journey)](#-how-the-project-was-built)
+4. [Data Modeling & Lineage](#-data-modeling--lineage)
+5. [Data Quality, Testing & Circuit Breaker](#-data-quality-testing--circuit-breaker)
+6. [Production Scheduling with Apache Airflow (WSL)](#-production-scheduling-with-apache-airflow-wsl)
+7. [Taking It to Production](#-taking-it-to-production)
+8. [Repository Structure](#-repository-structure)
+9. [Quickstart](#-quickstart)
+10. [Key Business Insights Discovered](#-key-business-insights-discovered)
+11. [Sample Business Queries Enabled](#-sample-business-queries-enabled)
+12. [Production Roadmap](#-production-roadmap)
+
+---
+
+## 📈 Interactive BI Dashboard (Streamlit)
+
+Built in [`dashboard/streamlit_app.py`](dashboard/streamlit_app.py) with **Streamlit 1.69**, **`streamlit-shadcn-ui`**, **Apache ECharts**, and **`unslop-dashboard` (Fintrack)** design tokens (Geist typography, hairline borders, equal-height KPI cards, semantic status colors, zero custom CSS hacks). Connects directly to `TASTY_DBT.PROD` via `st.connection("snowflake")` using read-only **`ANALYST_ROLE`** (`15m` query cache), with URL-bound global filters, inline `SQL` query popovers, a right-side Metric Definitions drawer, and a Verified Snapshot preview mode.
+
+### Executive Overview — Fleet Profitability & Loyalty RFM
+![Tasty Bytes Streamlit Dashboard — Executive Overview](docs/dashboard_overview.png)
+
+### Pipeline Health — Snowflake Optimization Benchmarks & Warehouse Inventory
+![Tasty Bytes Streamlit Dashboard — Pipeline Health](docs/dashboard_pipeline.png)
 
 ---
 
@@ -569,7 +582,9 @@ tasty_dbt/
 │   └── streamlit_app.py                    # 4-view executive BI app (Fleet, Loyalty RFM, Pipeline Health)
 ├── docs/
 │   ├── architecture.png                    # High-resolution Excalidraw-style architecture diagram
-│   └── architecture.excalidraw             # Editable Excalidraw v2 diagram source
+│   ├── architecture.excalidraw             # Editable Excalidraw v2 diagram source
+│   ├── dashboard_overview.png              # Live Streamlit BI screenshot — Executive Overview
+│   └── dashboard_pipeline.png              # Live Streamlit BI screenshot — Pipeline Health & Benchmarks
 ├── macros/
 │   ├── drop_pr_schema.sql                  # Safe CI schema cleanup macro (restricted to CI_PR_* prefix)
 │   └── margin_pct.sql                      # Null-safe gross margin % Jinja macro

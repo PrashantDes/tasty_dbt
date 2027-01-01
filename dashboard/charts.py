@@ -83,13 +83,13 @@ def render_margin_comparison_chart(fleet_df: pd.DataFrame, *, key: str = "fleet_
 
     option = {
         "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
-        "legend": {"top": 0, "left": 0},
-        "grid": {"left": 12, "right": 16, "top": 36, "bottom": 12, "containLabel": True},
+        "legend": {"top": 0, "left": 0, "itemGap": 14},
+        "grid": {"left": 12, "right": 16, "top": 60, "bottom": 12, "containLabel": True},
         "dataset": {"source": df[["cohort", "revenue_m", "gross_profit_m", "blended_margin_pct"]]},
-        "xAxis": {"type": "category", "axisTick": {"show": False}},
+        "xAxis": {"type": "category", "axisTick": {"show": False}, "axisLabel": {"interval": 0}},
         "yAxis": [
-            {"type": "value", "name": "USD (M)", "axisLabel": {"formatter": "${value}M"}},
-            {"type": "value", "name": "Margin %", "min": 50, "max": 55, "axisLabel": {"formatter": "{value}%"}},
+            {"type": "value", "name": "USD (M)", "nameGap": 12, "axisLabel": {"formatter": "${value}M"}},
+            {"type": "value", "name": "Margin %", "nameGap": 12, "min": 50, "max": 55, "axisLabel": {"formatter": "{value}%"}},
         ],
         "series": [
             {
@@ -187,13 +187,17 @@ def render_rfm_recency_orders_chart(rfm_df: pd.DataFrame, *, key: str = "rfm_rec
     df = rfm_df.sort_values("avg_recency_days", ascending=True).reset_index(drop=True)
     option = {
         "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
-        "legend": {"top": 0, "left": 0},
-        "grid": {"left": 12, "right": 16, "top": 36, "bottom": 12, "containLabel": True},
+        "legend": {"top": 0, "left": 0, "itemGap": 14},
+        "grid": {"left": 12, "right": 28, "top": 60, "bottom": 14, "containLabel": True},
         "dataset": {"source": df[["customer_segment", "avg_recency_days", "avg_orders"]]},
-        "xAxis": {"type": "category", "axisTick": {"show": False}},
+        "xAxis": {
+            "type": "category",
+            "axisTick": {"show": False},
+            "axisLabel": {"interval": 0, "width": 76, "overflow": "break"},
+        },
         "yAxis": [
-            {"type": "value", "name": "Avg orders"},
-            {"type": "value", "name": "Recency (days)"},
+            {"type": "value", "name": "Orders", "nameGap": 12},
+            {"type": "value", "name": "Recency (d)", "nameGap": 12},
         ],
         "series": [
             {
@@ -230,11 +234,15 @@ def render_benchmark_chart(benchmarks_df: pd.DataFrame, *, key: str = "dbt_bench
     df = benchmarks_df[["target", "before_sec", "after_sec"]].copy()
     option = {
         "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": "%.2fs"},
-        "legend": {"top": 0, "left": 0},
-        "grid": {"left": 12, "right": 24, "top": 36, "bottom": 12, "containLabel": True},
+        "legend": {"top": 0, "left": 0, "itemGap": 14},
+        "grid": {"left": 12, "right": 24, "top": 60, "bottom": 12, "containLabel": True},
         "dataset": {"source": df},
-        "xAxis": {"type": "category", "axisTick": {"show": False}},
-        "yAxis": {"type": "value", "name": "Seconds", "axisLabel": {"formatter": "{value}s"}},
+        "xAxis": {
+            "type": "category",
+            "axisTick": {"show": False},
+            "axisLabel": {"interval": 0, "width": 110, "overflow": "break"},
+        },
+        "yAxis": {"type": "value", "name": "Seconds", "nameGap": 12, "axisLabel": {"formatter": "{value}s"}},
         "series": [
             {
                 "name": "Before optimization (s)",
