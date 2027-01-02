@@ -300,16 +300,16 @@ def _model_catalog_df() -> pd.DataFrame:
     """Verified dbt warehouse model inventory, materializations, contracts, and timings."""
     return pd.DataFrame(
         [
-            {"model": "fct_order_items", "layer": "Mart (Fact)", "materialization": "incremental", "rows": 343_091_348, "build_sec": 16.46, "governance": "Clustered + ANALYST_ROLE"},
-            {"model": "fct_orders", "layer": "Mart (Fact)", "materialization": "incremental", "rows": 126_317_743, "build_sec": 10.18, "governance": "Contract + Clustered + ANALYST_ROLE"},
-            {"model": "dim_customer", "layer": "Mart (Dim)", "materialization": "table", "rows": 222_540, "build_sec": 1.83, "governance": "Contract + SCD2 + ANALYST_ROLE"},
-            {"model": "mart_customer_rfm", "layer": "Mart (Analytics)", "materialization": "table", "rows": 222_540, "build_sec": 2.63, "governance": "Tested + ANALYST_ROLE"},
-            {"model": "fct_daily_truck_sales", "layer": "Mart (Fact)", "materialization": "table", "rows": 129_538, "build_sec": 1.23, "governance": "ANALYST_ROLE"},
-            {"model": "dim_location", "layer": "Mart (Dim)", "materialization": "table", "rows": 13_093, "build_sec": 0.62, "governance": "Contract + ANALYST_ROLE"},
-            {"model": "mart_fleet_unit_economics", "layer": "Mart (Analytics)", "materialization": "table", "rows": 4_701, "build_sec": 9.18, "governance": "Tested + ANALYST_ROLE"},
-            {"model": "dim_date", "layer": "Mart (Dim)", "materialization": "table", "rows": 1_461, "build_sec": 1.17, "governance": "Tested + ANALYST_ROLE"},
-            {"model": "dim_truck", "layer": "Mart (Dim)", "materialization": "table", "rows": 450, "build_sec": 0.75, "governance": "Tested + ANALYST_ROLE"},
-            {"model": "dim_menu", "layer": "Mart (Dim)", "materialization": "table", "rows": 100, "build_sec": 0.81, "governance": "Seed-enriched + ANALYST_ROLE"},
+            {"model": "fct_order_items", "layer": "Fact", "materialization": "incremental", "rows": 343_091_348, "build_sec": 16.46, "governance": "Clustered"},
+            {"model": "fct_orders", "layer": "Fact", "materialization": "incremental", "rows": 126_317_743, "build_sec": 10.18, "governance": "Contract + Clustered"},
+            {"model": "dim_customer", "layer": "Dim", "materialization": "table", "rows": 222_540, "build_sec": 1.83, "governance": "Contract + SCD2"},
+            {"model": "mart_customer_rfm", "layer": "Mart", "materialization": "table", "rows": 222_540, "build_sec": 2.63, "governance": "RFM Tested"},
+            {"model": "fct_daily_truck_sales", "layer": "Fact", "materialization": "table", "rows": 129_538, "build_sec": 1.23, "governance": "ANALYST_ROLE"},
+            {"model": "dim_location", "layer": "Dim", "materialization": "table", "rows": 13_093, "build_sec": 0.62, "governance": "Contract"},
+            {"model": "mart_fleet_unit_economics", "layer": "Mart", "materialization": "table", "rows": 4_701, "build_sec": 9.18, "governance": "P&L Tested"},
+            {"model": "dim_date", "layer": "Dim", "materialization": "table", "rows": 1_461, "build_sec": 1.17, "governance": "Date Spine"},
+            {"model": "dim_truck", "layer": "Dim", "materialization": "table", "rows": 450, "build_sec": 0.75, "governance": "EV / Franchise"},
+            {"model": "dim_menu", "layer": "Dim", "materialization": "table", "rows": 100, "build_sec": 0.81, "governance": "Seed-enriched"},
         ]
     )
 

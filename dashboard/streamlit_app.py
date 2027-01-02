@@ -237,13 +237,14 @@ at_risk_share = (100.0 * at_risk_ltv / tot_ltv) if tot_ltv > 0 else 0.0
 
 
 def render_kpi_strip() -> None:
-    """Four single-idea shadcn metric cards — numbers lead cleanly over labels."""
+    """Four equal-height shadcn metric cards — numbers lead cleanly over labels."""
     c1, c2, c3, c4 = st.columns(4, gap="small")
     with c1:
         ui.metric_card(
             label="Fleet revenue",
             value=format_currency_compact(tot_rev),
             description=f"{tot_orders:,} orders across {tot_trucks} trucks",
+            delta="Corp EV +41.0% daily rev",
             key="kpi_rev",
         )
     with c2:
@@ -259,6 +260,7 @@ def render_kpi_strip() -> None:
             label="Loyalty LTV",
             value=format_currency_compact(tot_ltv),
             description=f"{tot_members:,} active loyalty members",
+            delta="Champions $1,207 / cust",
             key="kpi_ltv",
         )
     with c4:
@@ -479,12 +481,12 @@ def render_pipeline_section() -> None:
         ui.metric_card(
             label="Airflow schedule",
             value="06:00 IST",
-            description="deps -> freshness -> snapshot -> build",
+            description="4-step daily Airflow DAG",
             delta="retries=2 · 20m SLA",
             key="pipe_airflow",
         )
 
-    col1, col2 = st.columns([5, 7], gap="medium")
+    col1, col2 = st.columns([9, 15], gap="medium")
     with col1:
         with st.card(
             "Snowflake optimization speedup",
@@ -514,7 +516,7 @@ def render_pipeline_section() -> None:
                 column_config={
                     "model": st.column_config.TextColumn("Model"),
                     "layer": st.column_config.TextColumn("Layer"),
-                    "materialization": st.column_config.TextColumn("Materialization"),
+                    "materialization": st.column_config.TextColumn("Type"),
                     "rows": st.column_config.NumberColumn("Rows", format="%,d"),
                     "build_sec": st.column_config.NumberColumn("Build (s)", format="%.2fs"),
                     "governance": st.column_config.TextColumn("Governance"),
