@@ -183,7 +183,7 @@ def render_rfm_recency_orders_chart(rfm_df: pd.DataFrame, *, key: str = "rfm_rec
             "icon": "roundRect",
             "textStyle": {"color": INK_2, "fontSize": 12, "fontFamily": SANS_FONT},
         },
-        "grid": {"left": 8, "right": 14, "top": 48, "bottom": 10, "containLabel": True},
+        "grid": {"left": 8, "right": 26, "top": 48, "bottom": 12, "containLabel": True},
         "xAxis": {
             "type": "category",
             "data": df["customer_segment"].tolist(),
@@ -202,7 +202,7 @@ def render_rfm_recency_orders_chart(rfm_df: pd.DataFrame, *, key: str = "rfm_rec
             },
             {
                 "type": "value",
-                "name": "Days / Orders",
+                "name": "Orders / d",
                 "nameGap": 10,
                 "nameTextStyle": AXIS_NAME,
                 "axisLabel": AXIS_LABEL,
@@ -214,6 +214,7 @@ def render_rfm_recency_orders_chart(rfm_df: pd.DataFrame, *, key: str = "rfm_rec
                 "name": "Total LTV ($M)",
                 "type": "bar",
                 "barMaxWidth": 30,
+                "itemStyle": {"color": NEUTRAL_BAR_ALT},
                 "data": ltv_bars,
             },
             {
