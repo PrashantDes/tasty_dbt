@@ -35,7 +35,7 @@ Editable Excalidraw source: [`docs/architecture.excalidraw`](docs/architecture.e
 
 Open the hosted app at **[tastydbt-dashboard.streamlit.app](https://tastydbt-dashboard.streamlit.app/)**.
 
-The dashboard in [`dashboard/streamlit_app.py`](dashboard/streamlit_app.py) uses Streamlit, `streamlit-shadcn-ui`, and Apache ECharts across four views: **Overview**, **Fleet economics**, **Loyalty RFM**, and **Pipeline health**. It connects to `TASTY_DBT.PROD` through `st.connection("snowflake")` with read-only `ANALYST_ROLE` credentials (15-minute cache) and falls back to verified Snowflake query outputs when no local secrets file is present. Filters bind to URL query parameters, charts expose the underlying Snowflake SQL in inline popovers, and a side drawer documents each metric's grain and formula.
+The dashboard in [`dashboard/streamlit_app.py`](dashboard/streamlit_app.py) uses Streamlit and Apache ECharts across four views: **Overview**, **Fleet economics**, **Loyalty RFM**, and **Pipeline health**. It connects to `TASTY_DBT.PROD` through `st.connection("snowflake")` with read-only `ANALYST_ROLE` credentials (15-minute cache) and falls back to verified Snowflake query outputs when no local secrets file is present. Filters bind to URL query parameters, charts expose the underlying Snowflake SQL in inline popovers, and a side drawer documents each metric's grain and formula.
 
 ### Executive Overview
 
