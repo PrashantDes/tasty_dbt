@@ -1,10 +1,10 @@
-"""Apache ECharts builders styled with yasirnoori/unslop-dashboard restraint.
+"""Apache ECharts builders for fleet economics, loyalty RFM, and pipeline benchmarks.
 
-Design rules applied across every chart:
-- Highlight the focal category/winner in brand blue (#194AFB) or semantic status
-  color; keep comparison bars in calm slate (#CBD5E1 / #94A3B8).
-- Pass DataFrames through `dataset.source` (Arrow transport, Show data toolbar).
-- Provide descriptive plain-text `alt` takeaways for every chart.
+Chart conventions:
+- Highlight the focal category in brand blue (#194AFB) or semantic status color;
+  keep comparison series in neutral slate (#CBD5E1 / #94A3B8).
+- Pass DataFrames through `dataset.source` for Arrow transport and data export.
+- Include plain-text `alt` takeaways on every chart.
 """
 
 from __future__ import annotations
