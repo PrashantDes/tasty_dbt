@@ -983,7 +983,7 @@ def render_fleet_section(show_table: bool = True) -> None:
     col_main, col_side = st.columns([8, 4], gap="small")
     with col_main:
         with st.card("Revenue, gross profit, and margin") as card:
-            with card.header_extras.popover("SQL", icon=":material/data_object:"):
+            with card.header_extras.popover("SQL"):
                 st.code(SQL_FLEET_SUMMARY.format(schema=bundle.schema_name), language="sql")
             if card.header_extras.menu_button(
                 ":material/more_vert:",
@@ -1043,7 +1043,7 @@ def render_fleet_section(show_table: bool = True) -> None:
                 "Monthly revenue trend",
                 caption="Live Snowflake query · mart_fleet_unit_economics",
             ) as card:
-                with card.header_extras.popover("SQL", icon=":material/data_object:"):
+                with card.header_extras.popover("SQL"):
                     st.code(SQL_MONTHLY_FLEET_TREND.format(schema=bundle.schema_name), language="sql")
                 render_live_monthly_trend_chart(bundle.monthly_trend_df, key="chart_live_monthly")
         with live_right:
@@ -1052,7 +1052,7 @@ def render_fleet_section(show_table: bool = True) -> None:
                     "Gross profit by brand category",
                     caption="Live Snowflake query · fct_order_items (343.1M rows)",
                 ) as card:
-                    with card.header_extras.popover("SQL", icon=":material/data_object:"):
+                    with card.header_extras.popover("SQL"):
                         st.code(SQL_BRAND_CATEGORY.format(schema=bundle.schema_name), language="sql")
                     render_live_brand_category_chart(bundle.brand_category_df, key="chart_live_brand")
 
@@ -1078,7 +1078,7 @@ def render_rfm_section(show_table: bool = True) -> None:
     col_main, col_side = st.columns([8, 4], gap="small")
     with col_main:
         with st.card("Loyalty LTV, orders, and recency") as card:
-            with card.header_extras.popover("SQL", icon=":material/data_object:"):
+            with card.header_extras.popover("SQL"):
                 st.code(SQL_RFM_SUMMARY.format(schema=bundle.schema_name), language="sql")
             if card.header_extras.menu_button(
                 ":material/more_vert:",
