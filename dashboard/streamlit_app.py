@@ -32,9 +32,17 @@ from data import (
     load_data,
 )
 
+# Flat warm-amber Tasty Bytes brand mark (high contrast on dark sidebar & browser tabs)
+BRAND_MARK_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">'
+    '<rect width="24" height="24" rx="6" fill="#F5B942"/>'
+    '<path fill="#0F0F10" d="M4.5 7.5A1.5 1.5 0 0 1 6 6h7.5A1.5 1.5 0 0 1 15 7.5V9h2.1c.5 0 .97.25 1.25.67l1.35 2.03c.2.3.3.65.3 1.01V15a1 1 0 0 1-1 1h-.65a2.25 2.25 0 0 1-4.2 0h-4.3a2.25 2.25 0 0 1-4.2 0H5.5a1 1 0 0 1-1-1V7.5Zm2.25 1v2.25h6V8.5h-6Zm9.25 2v2h2.2l-.85-1.28a.75.75 0 0 0-.62-.32H16v-.4Zm-8.25 4.25a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm8.5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>'
+    "</svg>"
+)
+
 st.set_page_config(
     page_title="Tasty Bytes Analytics",
-    page_icon=":material/local_shipping:",
+    page_icon=BRAND_MARK_SVG,
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -75,10 +83,11 @@ section[data-testid="stSidebar"] {
   border-right: 1px solid var(--line);
 }
 
-/* Navigation rows: 36px height, 2px vertical rhythm, subtle tone shift when active */
+/* Navigation rows: 36px height, left-aligned icon + label column */
 section[data-testid="stSidebar"] button[kind="tertiary"],
 section[data-testid="stSidebar"] button[data-testid="stBaseButton-tertiary"] {
-  justify-content: flex-start;
+  justify-content: flex-start !important;
+  text-align: left !important;
   height: 36px;
   min-height: 36px;
   padding: 0 10px;
@@ -96,7 +105,8 @@ section[data-testid="stSidebar"] button[data-testid="stBaseButton-tertiary"]:hov
 }
 section[data-testid="stSidebar"] button[kind="secondary"],
 section[data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"] {
-  justify-content: flex-start;
+  justify-content: flex-start !important;
+  text-align: left !important;
   height: 36px;
   min-height: 36px;
   padding: 0 10px;
@@ -107,6 +117,10 @@ section[data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"] {
   font-size: 14px;
   font-weight: 500;
   color: var(--ink);
+}
+section[data-testid="stSidebar"] button[data-testid^="stBaseButton-"] > div {
+  justify-content: flex-start !important;
+  width: 100%;
 }
 
 /* Primary button on dark: off-white fill, dark ink, zero glow */
@@ -144,28 +158,16 @@ button:focus-visible,
   outline-offset: 2px !important;
 }
 
-/* Sidebar flat wordmark, section headers, and cohort dot list */
-.tb-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 2px 16px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 16px;
-}
-.tb-mark {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink);
-}
+/* Sidebar brand header, section labels, and cohort dot list */
 .tb-brand-name {
-  font: 500 16px/1 var(--font);
+  font: 500 16px/1.1 var(--font);
   color: var(--ink);
   letter-spacing: -0.01em;
+}
+.tb-brand-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 10px 0 14px;
 }
 .tb-side-label {
   font: 400 12.5px/16px var(--font);
@@ -274,7 +276,7 @@ button:focus-visible,
 /* Stat cards row: numbers only + matte dark Fleet Pass moment on lead card */
 .tb-stats {
   display: grid;
-  grid-template-columns: 1.45fr 1fr 1fr 1fr;
+  grid-template-columns: 1.55fr 1fr 1fr 1fr;
   gap: 12px;
   margin: 20px 0 16px;
 }
@@ -287,15 +289,24 @@ button:focus-visible,
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 124px;
+  min-height: 126px;
   padding: 20px 22px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
   transition: border-color 150ms var(--ease);
 }
+.tb-stat.has-pass {
+  padding-right: 128px;
+}
 .tb-stat:hover {
   border-color: var(--line-strong);
+}
+.tb-stat-label,
+.tb-stat-num,
+.tb-stat-meta {
+  position: relative;
+  z-index: 2;
 }
 .tb-stat-label {
   font: 400 13.5px/18px var(--font);
@@ -321,31 +332,33 @@ button:focus-visible,
 /* Tactile matte dark Fleet Pass object inside the lead stat card */
 .tb-pass-stack {
   position: absolute;
-  right: 16px;
-  bottom: -14px;
-  width: 126px;
-  height: 82px;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-44%);
+  width: 112px;
+  height: 76px;
+  z-index: 1;
   pointer-events: none;
 }
 .tb-pass-back {
   position: absolute;
-  right: 4px;
+  right: 2px;
   top: 0;
-  width: 112px;
-  height: 68px;
-  border-radius: 10px;
+  width: 98px;
+  height: 60px;
+  border-radius: 9px;
   background: linear-gradient(135deg, #26262a 0%, #151517 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   transform: rotate(7deg);
 }
 .tb-pass-front {
   position: absolute;
-  right: 12px;
-  top: 12px;
-  width: 116px;
-  height: 70px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  right: 10px;
+  top: 10px;
+  width: 102px;
+  height: 62px;
+  padding: 9px 10px;
+  border-radius: 9px;
   background: linear-gradient(135deg, #323236 0%, #1a1a1d 55%, #121214 100%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -360,20 +373,20 @@ button:focus-visible,
   justify-content: space-between;
 }
 .tb-pass-chip {
-  width: 18px;
-  height: 13px;
+  width: 16px;
+  height: 12px;
   border-radius: 3px;
   background: linear-gradient(135deg, #d8d8dc 0%, #7d7d84 100%);
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
 .tb-pass-tag {
-  font: 500 8.5px/1 var(--mono);
+  font: 500 8px/1 var(--mono);
   color: rgba(237, 237, 237, 0.72);
   letter-spacing: 0.06em;
 }
 .tb-pass-digits {
-  font: 400 9.5px/1 var(--mono);
-  color: rgba(237, 237, 237, 0.65);
+  font: 400 9px/1 var(--mono);
+  color: rgba(237, 237, 237, 0.72);
   letter-spacing: 0.08em;
 }
 
@@ -448,6 +461,7 @@ button:focus-visible,
 @media (max-width: 600px) {
   .tb-stats, .tb-stats.even { grid-template-columns: 1fr; }
   .tb-headline { font-size: 26px; }
+  .tb-stat.has-pass { padding-right: 22px; }
   .tb-pass-stack { display: none; }
 }
 </style>
@@ -489,26 +503,6 @@ VIEW_META = {
         "icon": ":material/speed:",
     },
 }
-
-BRAND_MARK_SVG = (
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" '
-    'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
-    '<rect x="3" y="5" width="13" height="11" rx="2"/>'
-    '<path d="M16 9h3.2a1.8 1.8 0 0 1 1.5.8l1.1 1.7a1.8 1.8 0 0 1 .2.8V16h-6"/>'
-    '<circle cx="7.5" cy="18" r="1.8"/>'
-    '<circle cx="18" cy="18" r="1.8"/>'
-    "</svg>"
-)
-
-TOP_VIEW_SVG = (
-    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" '
-    'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
-    '<rect x="3" y="3" width="7" height="7" rx="1.5"/>'
-    '<rect x="14" y="3" width="7" height="7" rx="1.5"/>'
-    '<rect x="3" y="14" width="7" height="7" rx="1.5"/>'
-    '<rect x="14" y="14" width="7" height="7" rx="1.5"/>'
-    "</svg>"
-)
 
 SEGMENT_DOT_COLORS = {
     "Champions": "#f5b942",
@@ -602,9 +596,11 @@ def render_stat_cards(cards: list[dict[str, str]], *, featured_first: bool = Fal
             if lead_change
             else compare
         )
-        obj_html = _fleet_pass_visual(pass_trucks) if (featured_first and idx == 0) else ""
+        has_pass = featured_first and idx == 0
+        card_cls = "tb-stat has-pass" if has_pass else "tb-stat"
+        obj_html = _fleet_pass_visual(pass_trucks) if has_pass else ""
         parts.append(
-            f'<section class="tb-stat">'
+            f'<section class="{card_cls}">'
             f'<div class="tb-stat-label">{label}</div>'
             f'<div class="tb-stat-num">{value}</div>'
             f'<div class="tb-stat-meta">{meta_html}</div>'
@@ -672,12 +668,10 @@ active_view = _init_active_view()
 secrets_configured = has_snowflake_secrets()
 
 with st.sidebar:
-    st.html(
-        f'<div class="tb-brand">'
-        f'<span class="tb-mark">{BRAND_MARK_SVG}</span>'
-        f'<span class="tb-brand-name">Tasty Bytes</span>'
-        f"</div>"
-    )
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+        st.image(BRAND_MARK_SVG, width=26)
+        st.html('<div class="tb-brand-name">Tasty Bytes</div>')
+    st.html('<div class="tb-brand-sep"></div>')
 
     st.html('<div class="tb-side-label first">Navigation</div>')
     for view_name in VIEWS:
@@ -793,13 +787,15 @@ if selected_segments:
 # Quiet top bar & two-tone editorial page header
 # ---------------------------------------------------------------------------
 mode_text = "Live Snowflake" if bundle.mode == "live" else "Verified snapshot"
-st.html(
-    f'<div class="tb-topbar">'
-    f'<span class="tb-topbar-icon">{TOP_VIEW_SVG}</span>'
-    f'<span>{escape(active_view)}</span>'
-    f'<span class="tb-topbar-meta">{escape(bundle.schema_name)} · {mode_text}</span>'
-    f"</div>"
-)
+top_left, top_right = st.columns([4, 3], vertical_alignment="center")
+with top_left:
+    st.markdown(f"{VIEW_META[active_view]['icon']} &nbsp; {active_view}")
+with top_right:
+    st.html(
+        f'<div style="text-align:right;font:400 12px/1 var(--mono);color:var(--muted);">'
+        f'{escape(bundle.schema_name)} · {mode_text}</div>'
+    )
+st.html('<div style="height:1px;background:var(--line);margin:4px 0 18px;"></div>')
 
 
 def _page_subtitle() -> str:
@@ -873,7 +869,7 @@ def _fleet_rev_meta() -> tuple[str, str, str]:
         lift = 100.0 * (
             float(corp_ev["avg_daily_revenue_usd"].iloc[0]) / float(corp_ice["avg_daily_revenue_usd"].iloc[0]) - 1.0
         )
-        return (f"+{lift:.1f}%", "ok", "Corp EV vs ICE daily")
+        return (f"+{lift:.1f}%", "ok", "EV vs ICE / day")
     top = fleet_filtered.sort_values("avg_daily_revenue_usd", ascending=False).iloc[0]
     return (f"${float(top['avg_daily_revenue_usd']):,.0f}/d", "accent", f"{tot_trucks} trucks")
 
