@@ -1,10 +1,9 @@
-"""Data access layer for Tasty Bytes Analytics Dashboard.
+"""Data access layer for the Tasty Bytes analytics dashboard.
 
-Queries Snowflake via `st.connection("snowflake")` (cached with `ttl=15m`) using
-read-only `ANALYST_ROLE` when `.streamlit/secrets.toml` or `~/.snowflake/connections.toml`
-is configured. When no live credentials are present (for example on a public
-portfolio preview), loads the verified Snowflake snapshot outputs verbatim without
-inventing synthetic rows or trends.
+Queries Snowflake via `st.connection("snowflake")` (15-minute cache) using
+read-only `ANALYST_ROLE` when `.streamlit/secrets.toml` is configured. Without
+live credentials, loads the verified Snowflake snapshot outputs verbatim without
+synthetic rows or interpolated trends.
 """
 
 from __future__ import annotations
@@ -20,7 +19,7 @@ import streamlit as st
 CACHE_TTL = timedelta(minutes=15)
 
 # ---------------------------------------------------------------------------
-# Snowflake SQL definitions (shown in SQL inspector popovers and run live)
+# Snowflake SQL definitions (shown in SQL popovers and executed in live mode)
 # ---------------------------------------------------------------------------
 SQL_FLEET_SUMMARY = """
 select
@@ -77,7 +76,7 @@ order by total_gross_profit_usd desc
 """.strip()
 
 # ---------------------------------------------------------------------------
-# Metric glossary (rendered in the right-side definition drawer)
+# Metric definitions (rendered in the right-side drawer)
 # ---------------------------------------------------------------------------
 METRIC_DEFINITIONS: dict[str, dict[str, str]] = {
     "fleet_economics": {
@@ -89,8 +88,8 @@ METRIC_DEFINITIONS: dict[str, dict[str, str]] = {
             "avg_daily_revenue = gross_order_revenue / nullif(active_operating_days, 0)"
         ),
         "notes": (
-            "Reuses the null-safe `margin_pct` dbt macro and classifies trucks from `dim_truck` "
-            "using `ev_flag = 1 -> EV` and `franchise_flag = 1 -> Franchise`."
+            "Uses the null-safe `margin_pct` dbt macro and classifies trucks from `dim_truck` "
+            "using `ev_flag = 1` for EV and `franchise_flag = 1` for Franchise."
         ),
     },
     "customer_rfm": {
@@ -103,21 +102,22 @@ METRIC_DEFINITIONS: dict[str, dict[str, str]] = {
             "Champions: R>=4 & F>=4 & M>=4 | Loyal: R>=3 & F>=3 | At Risk: R<=2 & F>=3"
         ),
         "notes": (
-            "Recency is anchored to the dataset's max(order_date) rather than current_date() so "
-            "segments remain valid on both historical snapshots and daily production feeds."
+            "Recency is measured from the dataset's latest `order_date` instead of `current_date()`, "
+            "so segment cutoffs stay consistent on both historical snapshots and daily feeds."
         ),
     },
     "pipeline_benchmarks": {
-        "title": "Incremental & clustering benchmarks",
+        "title": "Incremental and clustering benchmarks",
         "model": "fct_orders (126.3M) + fct_order_items (343.1M)",
-        "grain": "Measured from dbt Snowflake production & dev execution logs.",
+        "grain": "Measured from dbt runs on Snowflake DBT_WH (4 threads).",
         "formula": (
             "fct_orders: incremental MERGE, 3-day lookback, cluster_by(order_date, truck_key)\n"
             "fct_order_items: incremental MERGE, 3-day lookback, cluster_by(order_date, brand_category)"
         ),
         "notes": (
-            "Enforced model contracts guard `dim_customer`, `dim_location`, and `fct_orders`. "
-            "All 56 data tests persist failures to `*_DBT_TEST__AUDIT`, paired with 5 native dbt unit tests."
+            "Enforced dbt contracts check column names and types on `dim_customer`, `dim_location`, "
+            "and `fct_orders`. Failing rows from all 56 data tests are stored in `*_DBT_TEST__AUDIT`, "
+            "alongside 5 dbt unit tests."
         ),
     },
 }
@@ -126,7 +126,7 @@ METRIC_DEFINITIONS: dict[str, dict[str, str]] = {
 @dataclass(frozen=True)
 class DataBundle:
     mode: str  # "live" | "snapshot"
-    schema_label: str
+    schema_name: str
     fleet_df: pd.DataFrame
     rfm_df: pd.DataFrame
     benchmarks_df: pd.DataFrame
@@ -136,7 +136,7 @@ class DataBundle:
     live_error: Optional[str] = None
 
 
-def _has_snowflake_secrets() -> bool:
+def has_snowflake_secrets() -> bool:
     """Return True if `[connections.snowflake]` is configured in Streamlit secrets."""
     try:
         return "connections" in st.secrets and "snowflake" in st.secrets["connections"]
@@ -156,7 +156,7 @@ def _configured_schema() -> str:
 
 @st.cache_data(ttl=CACHE_TTL, show_spinner=False)
 def _snapshot_fleet_df() -> pd.DataFrame:
-    """Exact verified Snowflake output from `mart_fleet_unit_economics` (450 trucks, 126.3M orders)."""
+    """Verified Snowflake output from `mart_fleet_unit_economics` (450 trucks, 126.3M orders)."""
     return pd.DataFrame(
         [
             {
@@ -205,7 +205,7 @@ def _snapshot_fleet_df() -> pd.DataFrame:
 
 @st.cache_data(ttl=CACHE_TTL, show_spinner=False)
 def _snapshot_rfm_df() -> pd.DataFrame:
-    """Exact verified Snowflake output from `mart_customer_rfm` (222,540 loyalty members)."""
+    """Verified Snowflake output from `mart_customer_rfm` (222,540 loyalty members)."""
     return pd.DataFrame(
         [
             {
@@ -264,11 +264,11 @@ def _snapshot_rfm_df() -> pd.DataFrame:
 
 @st.cache_data(ttl=CACHE_TTL, show_spinner=False)
 def _benchmarks_df() -> pd.DataFrame:
-    """Verified Snowflake dbt before-vs-after optimization benchmarks."""
+    """Verified Snowflake dbt before-vs-after build timings."""
     return pd.DataFrame(
         [
             {
-                "target": "fct_order_items (343.1M)",
+                "target": "fct_order_items",
                 "before_sec": 36.99,
                 "after_sec": 16.46,
                 "rows_processed_before": "343,091,348 (full)",
@@ -276,7 +276,7 @@ def _benchmarks_df() -> pd.DataFrame:
                 "improvement": "55.5% faster (2.25x)",
             },
             {
-                "target": "fct_orders (126.3M)",
+                "target": "fct_orders",
                 "before_sec": 14.52,
                 "after_sec": 10.18,
                 "rows_processed_before": "1,297,655 (no pushdown)",
@@ -284,7 +284,7 @@ def _benchmarks_df() -> pd.DataFrame:
                 "improvement": "29.9% faster",
             },
             {
-                "target": "Full dbt build DAG",
+                "target": "Full dbt build",
                 "before_sec": 83.29,
                 "after_sec": 74.27,
                 "rows_processed_before": "45 nodes (30 tests)",
@@ -297,7 +297,7 @@ def _benchmarks_df() -> pd.DataFrame:
 
 @st.cache_data(ttl=CACHE_TTL, show_spinner=False)
 def _model_catalog_df() -> pd.DataFrame:
-    """Verified dbt warehouse model inventory, materializations, contracts, and timings."""
+    """Verified dbt warehouse marts, row counts, build times, and governance."""
     return pd.DataFrame(
         [
             {"model": "fct_order_items", "layer": "Fact", "materialization": "incremental", "rows": 343_091_348, "build_sec": 16.46, "governance": "Clustered"},
@@ -337,7 +337,7 @@ def _add_retention_status(rfm_df: pd.DataFrame) -> pd.DataFrame:
 def load_data(prefer_live: bool = True) -> DataBundle:
     """Load data from Snowflake via `st.connection` when configured, else verified snapshot."""
     schema = _configured_schema()
-    if prefer_live and _has_snowflake_secrets():
+    if prefer_live and has_snowflake_secrets():
         try:
             conn = st.connection("snowflake")
             fleet_df = _normalize_cols(conn.query(SQL_FLEET_SUMMARY.format(schema=schema), ttl=CACHE_TTL))
@@ -348,7 +348,7 @@ def load_data(prefer_live: bool = True) -> DataBundle:
             brand_df = _normalize_cols(conn.query(SQL_BRAND_CATEGORY.format(schema=schema), ttl=CACHE_TTL))
             return DataBundle(
                 mode="live",
-                schema_label=schema,
+                schema_name=schema,
                 fleet_df=fleet_df,
                 rfm_df=rfm_df,
                 benchmarks_df=_benchmarks_df(),
@@ -359,7 +359,7 @@ def load_data(prefer_live: bool = True) -> DataBundle:
         except Exception as exc:
             return DataBundle(
                 mode="snapshot",
-                schema_label=f"{schema} (verified snapshot)",
+                schema_name=schema,
                 fleet_df=_snapshot_fleet_df(),
                 rfm_df=_snapshot_rfm_df(),
                 benchmarks_df=_benchmarks_df(),
@@ -369,7 +369,7 @@ def load_data(prefer_live: bool = True) -> DataBundle:
 
     return DataBundle(
         mode="snapshot",
-        schema_label="TASTY_DBT.PROD (verified snapshot)",
+        schema_name=schema,
         fleet_df=_snapshot_fleet_df(),
         rfm_df=_snapshot_rfm_df(),
         benchmarks_df=_benchmarks_df(),

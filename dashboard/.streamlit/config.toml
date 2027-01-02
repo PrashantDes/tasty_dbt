@@ -1,124 +1,90 @@
-# Tasty Bytes BI Theme
-# Clean light/dark palette: Geist typography, hairline borders, #194AFB primary
-# accent, neutral surfaces, and WCAG AA semantic status colors.
+# Tasty Bytes Analytics Theme
+# Dark graphite neutral ramp: #0F0F10 sidebar, #141415 canvas, #19191B cards,
+# #232325 raised controls, 8% hairlines, Geist + Geist Mono, warm amber accent,
+# and toned dark-surface semantic colors (#4CC38A positive, #E5484D negative).
 
 [theme]
-font = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap"
-headingFont = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@500;600;700&display=swap"
+base = "dark"
+font = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+headingFont = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
 codeFont = "'Geist Mono':https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap"
 baseFontSize = 14
 baseFontWeight = 400
 codeFontSize = "12.5px"
-headingFontSizes = ["22px", "18px", "16px", "15px", "14px", "12px"]
-headingFontWeights = [600, 600, 600, 500, 500, 500]
-metricValueFontSize = "2.25rem"
-metricValueFontWeight = 600
-baseRadius = "10px"
-buttonRadius = "6px"
+headingFontSizes = ["30px", "20px", "16px", "15px", "14px", "12px"]
+headingFontWeights = [500, 500, 500, 500, 500, 400]
+metricValueFontSize = "2rem"
+metricValueFontWeight = 500
+baseRadius = "14px"
+buttonRadius = "8px"
 showWidgetBorder = true
-showSidebarBorder = false
+showSidebarBorder = true
 linkUnderline = false
-paddingTop = "1.25rem"
-paddingBottom = "2.5rem"
+paddingTop = "0.75rem"
+paddingBottom = "2rem"
+
+primaryColor = "#EDEDED"
+backgroundColor = "#141415"
+secondaryBackgroundColor = "#19191B"
+codeBackgroundColor = "#1E1E21"
+textColor = "#EDEDED"
+linkColor = "#F5B942"
+borderColor = "#2A2A2D"
+codeTextColor = "#EDEDED"
+
+blueColor = "#60A5FA"
+blueBackgroundColor = "#182334"
+blueTextColor = "#93C5FD"
+greenColor = "#4CC38A"
+greenBackgroundColor = "#152920"
+greenTextColor = "#4CC38A"
+yellowColor = "#F5B942"
+yellowBackgroundColor = "#2B2415"
+yellowTextColor = "#F5B942"
+orangeColor = "#F59E0B"
+orangeBackgroundColor = "#2B2214"
+orangeTextColor = "#F5B942"
+redColor = "#E5484D"
+redBackgroundColor = "#2E181A"
+redTextColor = "#E5484D"
+violetColor = "#A78BFA"
+violetBackgroundColor = "#231E33"
+violetTextColor = "#C4B5FD"
+grayColor = "#85858B"
+grayBackgroundColor = "#232325"
+grayTextColor = "#A1A1A6"
+
+chartCategoricalColors = [
+    "#F5B942",
+    "#4CC38A",
+    "#60A5FA",
+    "#E5484D",
+    "#A78BFA",
+    "#52525B",
+]
+chartSequentialColors = [
+    "#1E1E21",
+    "#27272A",
+    "#323236",
+    "#3F3F46",
+    "#52525B",
+    "#71717A",
+    "#A1A1A6",
+    "#D4D4D8",
+    "#EDEDED",
+    "#F5B942",
+]
+dataframeBorderColor = "#262629"
+dataframeHeaderBackgroundColor = "#161618"
+dataframeHeaderTextColor = "#85858B"
 
 [theme.sidebar]
 paddingTop = "1rem"
-paddingBottom = "1.5rem"
-
-[theme.light]
-primaryColor = "#194AFB"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F9F9FB"
-codeBackgroundColor = "#F1F3F7"
-textColor = "#111111"
-linkColor = "#153EDA"
-borderColor = "#E5E7EB"
-codeTextColor = "#111111"
-blueColor = "#194AFB"
-greenColor = "#187A33"
-yellowColor = "#A15600"
-orangeColor = "#B36000"
-redColor = "#C4262E"
-violetColor = "#620FBC"
-grayColor = "#5E5E60"
-chartCategoricalColors = [
-    "#194AFB",
-    "#94A3B8",
-    "#187A33",
-    "#A15600",
-    "#620FBC",
-    "#C4262E",
-]
-chartSequentialColors = [
-    "#EEF2FF",
-    "#DDE5FF",
-    "#C2D1FF",
-    "#9DB3FA",
-    "#7895F9",
-    "#5D78F8",
-    "#3B67F6",
-    "#194AFB",
-    "#153EDA",
-    "#0F2EA3",
-]
-dataframeBorderColor = "#E5E7EB"
-dataframeHeaderBackgroundColor = "#F9F9FB"
-dataframeHeaderTextColor = "#5E5E60"
-
-[theme.light.sidebar]
-backgroundColor = "#FBF9F7"
-secondaryBackgroundColor = "#F0EEEC"
-codeBackgroundColor = "#F0EEEC"
-textColor = "#111111"
-borderColor = "#E5E7EB"
-primaryColor = "#194AFB"
-linkColor = "#153EDA"
-
-[theme.dark]
-primaryColor = "#5D78F8"
-backgroundColor = "#0B0C10"
-secondaryBackgroundColor = "#14161D"
-codeBackgroundColor = "#1A1D26"
-textColor = "#F3F4F6"
-linkColor = "#9DB3FA"
-borderColor = "#252936"
-codeTextColor = "#E5E7EB"
-blueColor = "#5D78F8"
-greenColor = "#34D399"
-yellowColor = "#FBBF24"
-orangeColor = "#FB923C"
-redColor = "#F87171"
-violetColor = "#A78BFA"
-grayColor = "#9CA3AF"
-chartCategoricalColors = [
-    "#5D78F8",
-    "#64748B",
-    "#34D399",
-    "#FBBF24",
-    "#A78BFA",
-    "#F87171",
-]
-chartSequentialColors = [
-    "#121833",
-    "#19244D",
-    "#203069",
-    "#283D87",
-    "#314BA6",
-    "#3B5BC7",
-    "#4A6CE6",
-    "#5D78F8",
-    "#8299FA",
-    "#B0C0FC",
-]
-dataframeBorderColor = "#252936"
-dataframeHeaderBackgroundColor = "#14161D"
-dataframeHeaderTextColor = "#9CA3AF"
-
-[theme.dark.sidebar]
-backgroundColor = "#11131A"
-secondaryBackgroundColor = "#1B1E28"
-codeBackgroundColor = "#1B1E28"
-textColor = "#F3F4F6"
-borderColor = "#252936"
-primaryColor = "#5D78F8"
-linkColor = "#9DB3FA"
+paddingBottom = "1.25rem"
+backgroundColor = "#0F0F10"
+secondaryBackgroundColor = "#19191B"
+codeBackgroundColor = "#19191B"
+textColor = "#EDEDED"
+borderColor = "#222225"
+primaryColor = "#EDEDED"
+linkColor = "#F5B942"
