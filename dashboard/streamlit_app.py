@@ -1,12 +1,10 @@
 """Tasty Bytes — Fleet Profitability, Margin & Loyalty Analytics Dashboard.
 
-Conflict-free stack:
-- `streamlit-shadcn-ui`: crisp breadcrumb, metric cards, and restrained status badges
-- `yasirnoori/unslop-dashboard`: Geist typography, white surfaces, hairline borders,
-  single #194AFB brand accent, big-number hierarchy, semantic-only color
-- `developing-with-streamlit` (1.69): URL-bound filters, `st.card` + `header_extras`,
-  right-side `@st.dialog` definition drawer, `st.echarts_chart` with `alt=`,
-  `st.connection("snowflake")` with 15-minute query caching
+Built with Streamlit, streamlit-shadcn-ui, and Apache ECharts:
+- URL-bound sidebar filters (`st.segmented_control`, `st.pills`, `st.multiselect`)
+- Equal-height KPI cards, inline SQL popovers, and a metric definition drawer
+- `st.connection("snowflake")` with 15-minute query caching (`ANALYST_ROLE`) and
+  a verified Snowflake snapshot fallback when local secrets are not configured
 """
 
 from __future__ import annotations

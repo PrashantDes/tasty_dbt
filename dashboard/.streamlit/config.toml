@@ -1,7 +1,6 @@
-# Tasty Bytes Executive BI Theme
-# Mapped directly from yasirnoori/unslop-dashboard (Fintrack) design tokens:
-# White surfaces, hairline #E5E7EB borders, #111111 ink, Geist typography,
-# single #194AFB brand accent, soft #FBF9F7 sidebar, WCAG AA semantic colors.
+# Tasty Bytes BI Theme
+# Clean light/dark palette: Geist typography, hairline borders, #194AFB primary
+# accent, neutral surfaces, and WCAG AA semantic status colors.
 
 [theme]
 font = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap"
